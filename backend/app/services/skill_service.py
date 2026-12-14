@@ -180,10 +180,10 @@ class SkillService:
         Apply visibility overrides to skills.
 
         Visibility behavior:
-          - ON:        skill is fully visible
-          - NAME_ONLY: skill is visible (name-only display)
-          - USER_INVOCABLE_ONLY: skill is user-invocable
-          - OFF:       skill is hidden from effective list
+          - ON:          skill is fully visible
+          - NAME_ONLY:   skill is visible (name-only display)
+          - USER_INVOCABLE_ONLY: skill is user-invocable only
+          - OFF:         skill is hidden from effective list
         """
         override_map = {o.skill_name: o.visibility for o in overrides}
         visible_skills = []
@@ -194,9 +194,15 @@ class SkillService:
             if visibility == SkillVisibility.OFF:
                 # OFF: skill is hidden from effective list
                 continue
-            # NAME_ONLY and USER_INVOCABLE_ONLY: skill is still visible,
-            # just with restricted display behavior (name-only or user-invocable)
-            visible_skills.append(skill)
+            elif visibility == SkillVisibility.NAME_ONLY:
+                # NAME_ONLY: skill is visible (name-only display)
+                visible_skills.append(skill)
+            elif visibility == SkillVisibility.USER_INVOCABLE_ONLY:
+                # USER_INVOCABLE_ONLY: skill is user-invocable only
+                visible_skills.append(skill)
+            else:
+                # ON (default): skill is fully visible
+                visible_skills.append(skill)
 
         return visible_skills
     # Added by checkpoint

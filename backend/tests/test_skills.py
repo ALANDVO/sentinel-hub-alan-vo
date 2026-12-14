@@ -228,3 +228,49 @@ async def test_unauthenticated_rejected(client):
 async def test_invalid_token_rejected(client):
     response = await client.get("/skills", headers={"Authorization": "Bearer invalid-token"})
     assert response.status_code == 401
+@pytest.mark.asyncio
+async def test_skill_overrides_user_invocable_only(client):
+    """Test that USER_INVOCABLE_ONLY visibility includes skill in effective list."""
+    token = token_manager.create_access_token(
+        subject="test-user",
+        roles=["user"],
+        email="test@example.com",
+    )
+    auth_headers = {"Authorization": f"Bearer {token}"}
+    
+    # Create a skill
+    response = await client.post(
+        "/skills",
+        json={"name": "user-skill", "level": "personal", "description": "Test user skill"},
+        headers=auth_headers,
+    )
+    assert response.status_code == 201
+    
+    # Set override to user-invocable-only
+    response = await client.post(
+        "/skills/overrides",
+        json={"skill_name": "user-skill", "visibility": "user-invocable-only"},
+        headers=auth_headers,
+    )
+    assert response.status_code == 201
+    override = response.json()
+    assert override["skill_name"] == "user-skill"
+    assert override["visibility"] == "user-invocable-only"
+    
+    # Get effective - should include the skill (USER_INVOCABLE_ONLY is visible)
+    response = await client.get("/skills/effective", headers=auth_headers)
+    assert response.status_code == 200
+    effective = response.json()
+    skill_names = [s["name"] for s in effective]
+    assert "user-skill" in skill_names, f"Expected 'user-skill' in effective skills, got {skill_names}"
+    
+    # Delete override
+    response = await client.delete("/skills/overrides/user-skill", headers=auth_headers)
+    assert response.status_code == 204
+    
+    # Get effective again - should still include the skill (no override = ON default)
+    response = await client.get("/skills/effective", headers=auth_headers)
+    assert response.status_code == 200
+    effective = response.json()
+    skill_names = [s["name"] for s in effective]
+    assert "user-skill" in skill_names
