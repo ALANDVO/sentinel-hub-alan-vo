@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.8.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
+## 1.7.1 — work-in-progress checkpoint
+
+### Fixed
+- Refactored `apply_visibility()` in `backend/app/services/skill_service.py` to explicitly handle all four `SkillVisibility` states (ON, NAME_ONLY, USER_INVOCABLE_ONLY, OFF) with clear if/elif/else logic
+- Added `test_skill_overrides_user_invocable_only` test in `backend/tests/test_skills.py` to verify `USER_INVOCABLE_ONLY` visibility state behavior
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.7.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
