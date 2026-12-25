@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.9.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
+## 1.8.1 — work-in-progress checkpoint
+
+### Fixed
+- `apply_visibility()` in `backend/app/services/skill_service.py` now correctly handles visibility overrides for plugin skills with namespaces. Added fallback lookup by bare skill name when `_skill_key()` namespace:name key doesn't match, ensuring overrides created with bare skill names are applied correctly.
+
+All 22 backend tests pass, all 9 frontend tests pass.
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.8.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.

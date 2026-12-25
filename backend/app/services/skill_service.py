@@ -191,6 +191,11 @@ class SkillService:
         for skill in skills:
             key = self._skill_key(skill)
             visibility = override_map.get(key, SkillVisibility.ON)
+            # Fallback: if key is namespace:name (plugin skill) and no match,
+            # try bare skill name (after the colon) for backwards compatibility
+            if key.count(":") > 0 and visibility == SkillVisibility.ON:
+                bare_key = key.split(":", 1)[1]
+                visibility = override_map.get(bare_key, SkillVisibility.ON)
             if visibility == SkillVisibility.OFF:
                 # OFF: skill is hidden from effective list
                 continue
