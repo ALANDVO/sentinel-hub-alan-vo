@@ -274,3 +274,69 @@ async def test_skill_overrides_user_invocable_only(client):
     effective = response.json()
     skill_names = [s["name"] for s in effective]
     assert "user-skill" in skill_names
+
+
+@pytest.mark.asyncio
+async def test_skill_overrides_plugin_bare_name(client):
+    """Test that overrides on bare skill names affect plugin skills with namespaces.
+    
+    Backwards compatibility: setting an override on the bare name 'deploy' should
+    also affect a plugin skill named 'deploy' with any namespace.
+    """
+    token = token_manager.create_access_token(
+        subject="test-user",
+        roles=["user"],
+        email="test@example.com",
+    )
+    auth_headers = {"Authorization": f"Bearer {token}"}
+    
+    # Create a plugin skill with namespace
+    response = await client.post("/skills", json={
+        "name": "deploy",
+        "level": "plugin",
+        "namespace": "mycompany",
+        "description": "Plugin deploy skill"
+    }, headers=auth_headers)
+    assert response.status_code == 201
+    
+    # Set override on the BARE name (not namespace:prefix) to OFF
+    response = await client.post("/skills/overrides", json={
+        "skill_name": "deploy",
+        "visibility": "off"
+    }, headers=auth_headers)
+    assert response.status_code == 201
+    override = response.json()
+    assert override["skill_name"] == "deploy"
+    assert override["visibility"] == "off"
+    
+    # Get effective skills - the plugin skill should be hidden
+    response = await client.get("/skills/effective", headers=auth_headers)
+    assert response.status_code == 200
+    effective = response.json()
+    skill_names = [s["name"] for s in effective]
+    assert "deploy" not in skill_names, f"Expected 'deploy' NOT in effective skills, got {skill_names}"
+    
+    # Set override on the BARE name to ON (should make it visible again via fallback)
+    response = await client.post("/skills/overrides", json={
+        "skill_name": "deploy",
+        "visibility": "on"
+    }, headers=auth_headers)
+    assert response.status_code == 201
+    
+    # Get effective skills again - should include the skill (fallback applies bare-name override)
+    response = await client.get("/skills/effective", headers=auth_headers)
+    assert response.status_code == 200
+    effective = response.json()
+    skill_names = [s["name"] for s in effective]
+    assert "deploy" in skill_names, f"Expected 'deploy' in effective skills after ON override, got {skill_names}"
+    
+    # Delete override
+    response = await client.delete("/skills/overrides/deploy", headers=auth_headers)
+    assert response.status_code == 204
+    
+    # Get effective again - should still include the skill (no override = ON default)
+    response = await client.get("/skills/effective", headers=auth_headers)
+    assert response.status_code == 200
+    effective = response.json()
+    skill_names = [s["name"] for s in effective]
+    assert "deploy" in skill_names, f"Expected 'deploy' in effective skills after deletion, got {skill_names}"
